@@ -502,7 +502,7 @@ pub fn count_regions(cells: u64) -> u32 {
     let mut rem = cells;
     let mut n = 0;
     while rem != 0 {
-        let mut comp = rem.isolate_lowest_one();
+        let mut comp = rem & rem.wrapping_neg(); // lowest set bit
         loop {
             let next = (comp | neighbours(comp)) & rem;
             if next == comp {
@@ -521,7 +521,7 @@ pub fn region_sizes(cells: u64) -> Vec<u32> {
     let mut rem = cells;
     let mut out = Vec::new();
     while rem != 0 {
-        let mut comp = rem.isolate_lowest_one();
+        let mut comp = rem & rem.wrapping_neg(); // lowest set bit
         loop {
             let next = (comp | neighbours(comp)) & rem;
             if next == comp {
