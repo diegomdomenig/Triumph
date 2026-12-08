@@ -1,0 +1,6 @@
+# The engine is popcount/bit-scan heavy. Baseline x86-64 has no POPCNT/TZCNT
+# instructions, so enable the x86-64-v3 level (Haswell / Excavator and newer,
+# i.e. essentially every x86 CPU since 2013). Delete this file to build for
+# older CPUs. Other architectures are unaffected.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]

@@ -1,0 +1,18 @@
+# Tuned by `bbot tune` (CMA-ES): objective = mean score, generator = uniform, bot = search, 30 generations x 12 candidates x 300 games (seed 1).
+# Chosen: cma-mean with validation mean score = 257830.2 on 1000 unseen games (start weights: 157225.6).
+# Features: points, empty_cells, fit_any, fit_critical, fit_positions, tray_dead, regions, isolated1, isolated2, roughness, near_lines1, near_lines2, combo_active, combo_streak, combo_since_clear
+points = 0.8887491226196289
+empty_cells = 0.9692742824554443
+fit_any = 117.57377624511719
+fit_critical = 191.34474182128906
+fit_positions = 24.866741180419922
+tray_dead = 98.5128402709961
+regions = -6.301680088043213
+isolated1 = -5.837616920471191
+isolated2 = 0.28411978483200073
+roughness = -5.500292778015137
+near_lines1 = 2.9525845050811768
+near_lines2 = 1.1903562545776367
+combo_active = 2.843435049057007
+combo_streak = 2.1534814834594727
+combo_since_clear = -9.523829460144043

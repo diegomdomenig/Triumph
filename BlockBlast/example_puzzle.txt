@@ -1,0 +1,15 @@
+// Example input for `bbot solve example_puzzle.txt`
+// 8 board rows ('.' empty, '#' filled), then 1-3 pieces by name and/or ASCII shape.
+#######.
+######..
+#####...
+###.#...
+###.....
+##....##
+#.....##
+.....###
+
+pieces: O3 I5v
+
+#.
+##

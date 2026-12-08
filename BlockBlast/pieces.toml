@@ -1,0 +1,170 @@
+# Block Blast piece set.
+#
+# Every orientation is its own piece: the game never rotates or flips pieces.
+# Each [[piece]] entry has:
+#   name     unique identifier (used by `bbot solve` and in output)
+#   shape    rows of the piece, '#' = filled cell, '.' = empty cell.
+#            Leading/trailing empty rows and columns are trimmed automatically.
+#   weight   (optional, default 1.0) relative generation weight used by the
+#            `weighted` generator and as the probability model inside the bot.
+#   critical (optional) marks pieces that cause most game-overs. The evaluation
+#            function weights them heavily in its "fit potential" feature.
+#            Default: true for pieces with 5 or more cells.
+#
+# Edit this file to match the real game; nothing about the set is hard-coded.
+
+# ---------------------------------------------------------------- monomino
+[[piece]]
+name = "dot"
+shape = ["#"]
+
+# ---------------------------------------------------------------- lines
+[[piece]]
+name = "I2h"
+shape = ["##"]
+
+[[piece]]
+name = "I2v"
+shape = ["#", "#"]
+
+[[piece]]
+name = "I3h"
+shape = ["###"]
+
+[[piece]]
+name = "I3v"
+shape = ["#", "#", "#"]
+
+[[piece]]
+name = "I4h"
+shape = ["####"]
+
+[[piece]]
+name = "I4v"
+shape = ["#", "#", "#", "#"]
+
+[[piece]]
+name = "I5h"
+shape = ["#####"]
+
+[[piece]]
+name = "I5v"
+shape = ["#", "#", "#", "#", "#"]
+
+# ---------------------------------------------------------------- squares and rectangles
+[[piece]]
+name = "O2"
+shape = ["##", "##"]
+
+[[piece]]
+name = "O3"
+shape = ["###", "###", "###"]
+
+[[piece]]
+name = "R2x3"          # 2 rows x 3 columns
+shape = ["###", "###"]
+
+[[piece]]
+name = "R3x2"          # 3 rows x 2 columns
+shape = ["##", "##", "##"]
+
+# ---------------------------------------------------------------- 3-cell corners
+[[piece]]
+name = "V3a"
+shape = ["#.", "##"]
+
+[[piece]]
+name = "V3b"
+shape = [".#", "##"]
+
+[[piece]]
+name = "V3c"
+shape = ["##", "#."]
+
+[[piece]]
+name = "V3d"
+shape = ["##", ".#"]
+
+# ---------------------------------------------------------------- 4-cell L and J (8 orientations)
+[[piece]]
+name = "L4a"
+shape = ["#.", "#.", "##"]
+
+[[piece]]
+name = "L4b"
+shape = ["###", "#.."]
+
+[[piece]]
+name = "L4c"
+shape = ["##", ".#", ".#"]
+
+[[piece]]
+name = "L4d"
+shape = ["..#", "###"]
+
+[[piece]]
+name = "J4a"
+shape = [".#", ".#", "##"]
+
+[[piece]]
+name = "J4b"
+shape = ["#..", "###"]
+
+[[piece]]
+name = "J4c"
+shape = ["##", "#.", "#."]
+
+[[piece]]
+name = "J4d"
+shape = ["###", "..#"]
+
+# ---------------------------------------------------------------- 5-cell big corners (3x3 L)
+[[piece]]
+name = "V5a"
+shape = ["#..", "#..", "###"]
+
+[[piece]]
+name = "V5b"
+shape = ["..#", "..#", "###"]
+
+[[piece]]
+name = "V5c"
+shape = ["###", "#..", "#.."]
+
+[[piece]]
+name = "V5d"
+shape = ["###", "..#", "..#"]
+
+# ---------------------------------------------------------------- T shapes
+[[piece]]
+name = "T4up"
+shape = [".#.", "###"]
+
+[[piece]]
+name = "T4down"
+shape = ["###", ".#."]
+
+[[piece]]
+name = "T4left"
+shape = [".#", "##", ".#"]
+
+[[piece]]
+name = "T4right"
+shape = ["#.", "##", "#."]
+
+# ---------------------------------------------------------------- S and Z shapes
+[[piece]]
+name = "S4h"
+shape = [".##", "##."]
+
+[[piece]]
+name = "S4v"
+shape = ["#.", "##", ".#"]
+
+[[piece]]
+name = "Z4h"
+shape = ["##.", ".##"]
+
+[[piece]]
+name = "Z4v"
+shape = [".#", "##", "#."]

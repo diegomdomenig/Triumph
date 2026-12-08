@@ -1,0 +1,13 @@
+# Rust build output
+target/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Screen recordings (kept locally, not published)
+*.mov
+*.MOV
+*.mp4
+*.MP4

@@ -1,0 +1,16 @@
+# Scoring constants (the real game's formula is not public). All optional.
+#
+# points for a placement =
+#     cells * points_per_cell
+#   + (if lines L > 0)  points_per_line * L * (L if multi_line_bonus else 1) * combo_multiplier
+#
+# combo_multiplier = 1 + combo_step * (streak - 1), capped at max_combo_multiplier (0 = no cap),
+# where `streak` counts clearing placements; it survives up to combo_reset_after - 1
+# consecutive placements without a clear and resets on the combo_reset_after-th.
+
+points_per_cell = 1
+points_per_line = 10
+multi_line_bonus = true
+combo_step = 1
+combo_reset_after = 3
+max_combo_multiplier = 0

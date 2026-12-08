@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["crates/bbot", "crates/bbot-cli"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+
+# Tests run the engine millions of times in proptest; keep them reasonably fast.
+[profile.test]
+opt-level = 2

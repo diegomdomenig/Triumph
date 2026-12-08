@@ -1,0 +1,18 @@
+# Tuned by `bbot tune` (CMA-ES): objective = median placements survived, generator = uniform, bot = search, 30 generations x 12 candidates x 300 games (seed 1).
+# Chosen: cma-mean with validation median placements survived = 1144.5 on 1000 unseen games (start weights: 287.0).
+# Features: points, empty_cells, fit_any, fit_critical, fit_positions, tray_dead, regions, isolated1, isolated2, roughness, near_lines1, near_lines2, combo_active, combo_streak, combo_since_clear
+points = -0.6008422374725342
+empty_cells = 0.04680120199918747
+fit_any = 109.15261840820313
+fit_critical = 21.721576690673828
+fit_positions = 19.909269332885742
+tray_dead = -40.01449966430664
+regions = -12.00669002532959
+isolated1 = -0.7841004729270935
+isolated2 = -2.065753221511841
+roughness = -4.7163310050964355
+near_lines1 = 2.732215404510498
+near_lines2 = -0.566162645816803
+combo_active = 7.107020378112793
+combo_streak = -1.3899961709976196
+combo_since_clear = -3.311668872833252

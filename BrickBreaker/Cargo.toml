@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/brick", "crates/brick-cli"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+
+[profile.test]
+opt-level = 2
