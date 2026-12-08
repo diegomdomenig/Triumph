@@ -15,6 +15,11 @@ def read(path):
     img = cv2.imread(path)
     if img is None:
         raise SystemExit(f"cannot read {path}")
+    return read_frame(img)
+
+
+def read_frame(img):
+    """Same as read() for an already-loaded BGR frame."""
     h, w = img.shape[:2]
     if abs(w - V.W) > 2 or abs(h - V.H) > 2:
         img = cv2.resize(img, (V.W, V.H), interpolation=cv2.INTER_AREA)

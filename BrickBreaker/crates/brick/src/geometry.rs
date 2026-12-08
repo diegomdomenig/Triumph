@@ -66,7 +66,7 @@ impl Default for Geometry {
             floor_y: 1966.0,
             speed: 35.12,
             interval: 6.0,
-            min_angle_deg: 8.0,
+            min_angle_deg: 15.0,
             max_frames: 7200.0,
         }
     }
