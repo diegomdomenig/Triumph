@@ -168,11 +168,9 @@ Start a practice game, then run it from this folder: `python tools/play.py`.
   face-down card as known.
 * **Moves**: drags, except moves to the foundation, which are a tap on the card. After every action
   the bot reads the screen again and asks the solver again if anything differs from the plan.
-* Once no face-down card is left the game often plays the rest by itself (in one game it waited
-  until the stock was played down further). So at that point the bot waits 3 s for the game to
-  finish (only once; after that it just checks the screen after each move), and keeps playing if
-  it doesn't. Don't press FINISH: it ends the game and submits the
-  current score without playing the remaining cards.
+* The game plays the remaining cards itself once every card is face up in the tableau or on the
+  foundations, with none left in the stock or waste. The bot stops there. Don't press FINISH: it
+  ends the game and submits the current score without playing the remaining cards.
 
 First full runs: won with 4,717 points (137 s time bonus) and, with the stock tie-break below,
 5,013 points (163 s time bonus), each in about 2 minutes of play. A third game was also won

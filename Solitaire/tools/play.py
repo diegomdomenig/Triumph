@@ -335,17 +335,16 @@ class Bot:
                 return "won"
 
     def finishing(self, wait_s=3.0):
-        """Once no face-down card is left the game often plays the rest by itself (not always:
-        sometimes it waits for the stock to run down). The first time, give it `wait_s` to start;
-        after that only look at the current screen. True if the game has finished."""
-        if self.finished or any(c[0] for c in self.s["columns"]):
+        """The game plays the rest by itself once every card is face up in the tableau or on the
+        foundations (none in the stock or waste). Give it `wait_s` to do so; True if it did."""
+        if self.finished or self.talon or any(c[0] for c in self.s["columns"]):
             return self.finished
-        t_end = time.time() + (0 if self.waited else wait_s)
+        t_end = time.time() + (0 if self.waited else wait_s)   # wait once, then only look
         self.waited = True
         while True:
             s = self.r.read(self.p.frame()[0])
             if all(c in ((0, []), None) for c in s["columns"]):     # empty table or score screen
-                print("done: every card was face up and the game finished itself")
+                print("done: the game played the remaining cards itself")
                 self.finished = True
                 return True
             if time.time() >= t_end:
