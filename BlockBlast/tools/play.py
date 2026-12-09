@@ -17,6 +17,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "phone"))
+from control import Control  # noqa: E402
 from wda import Phone  # noqa: E402
 
 BBOT = os.path.join(HERE, "..", "target", "release", "bbot")
@@ -243,15 +244,19 @@ class Placer:
         cx, cy = self.corr.get((slot, h == 1), (0.0, 0.0))
         return clamp(*finger_guess(grab[0], tx - cx, ty - cy, h == 1)), (tx, ty)
 
-    def place_tray(self, steps, tray):
+    def place_tray(self, steps, tray, ctl=None):
         """Drop every piece of a solved tray, back to back without looking at the screen.
+        Returns False if the player took over before all pieces were dropped.
 
         One request per piece: several touches in one W3C action sequence put the pieces in the
         wrong place (XCTest does not handle lifting and moving the finger within a sequence)."""
-        for st in steps:
+        for k, st in enumerate(steps):
+            if k and ctl and ctl.checkpoint():
+                return False
             shape, grab = tray[st["slot"]]
             (fx, fy), _ = self.finger(st["slot"], grab, shape, st["row"], st["col"])
             self.phone.gesture([(grab[0], grab[1], 0), (fx, fy, MOVE_MS), (fx, fy, HOLD_MS)])
+        return True
 
     def place(self, slot, grab, shape, row, col):
         """Drop `shape` (picked up at its tray centre `grab`) with its top-left cell at (row, col).
@@ -279,7 +284,7 @@ class Placer:
         return round(err[0]), round(err[1])
 
 
-def play_fast(phone, placer, args, extra):
+def play_fast(phone, placer, args, extra, ctl):
     """Solve each tray once and drop all of its pieces without checking the board in between."""
     streak = since_clear = 0
     img, board, tray = wait_tray(phone)
@@ -287,6 +292,12 @@ def play_fast(phone, placer, args, extra):
         if img is None:
             print("no tray for 15 s; game over?")
             return
+        if ctl.checkpoint():
+            # The player has been playing: read everything again. The streak count is unknown
+            # now; starting from 0 only makes the solver value combos a little less.
+            streak = since_clear = 0
+            img, board, tray = wait_tray(phone)
+            continue
         t0 = time.time()
         slots = [i for i in range(3) if tray[i]]
         sol = solve(board, [tray[i][0] for i in slots], streak, since_clear, extra)
@@ -298,7 +309,10 @@ def play_fast(phone, placer, args, extra):
             return
         steps = [dict(st, slot=slots[st["tray_slot"]]) for st in sol["steps"]]
         t1 = time.time()
-        placer.place_tray(steps, tray)
+        if not placer.place_tray(steps, tray, ctl):
+            streak = since_clear = 0
+            img, board, tray = wait_tray(phone)
+            continue
         t2 = time.time()
         for st in steps:
             # same rule as Scoring::score (combo_reset_after = 3)
@@ -327,14 +341,16 @@ def main():
     if args.log:
         os.makedirs(args.log, exist_ok=True)
 
-    phone = Phone()
+    phone, ctl = Phone(), Control()
     placer = Placer(phone, probe=args.probe)
     if not args.careful:
-        play_fast(phone, placer, args, extra)
+        play_fast(phone, placer, args, extra, ctl)
         return
     streak = since_clear = 0
     drops = open(os.path.join(args.log, "drops.jsonl"), "a", buffering=1) if args.log else None
     for n in range(1, args.trays + 1):
+        if ctl.checkpoint():
+            streak = since_clear = 0
         img, board, tray = wait_tray(phone)
         if img is None:
             print("no tray for 60 s; game over?")

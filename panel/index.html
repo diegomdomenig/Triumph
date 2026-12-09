@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triumph bots</title>
+<style>
+  :root {
+    --bg: #f5f5f3; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e2e2df;
+    --accent: #2f6fde; --accent-text: #ffffff; --go: #1f9d55; --warn: #c27c0e; --stop: #c9352b;
+    --log-bg: #fafaf8; --chip: #efefec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618; --panel: #1f1f22; --text: #ececef; --muted: #9a9aa2; --line: #333338;
+      --accent: #5b8ef0; --accent-text: #0d0d10; --go: #3cc47a; --warn: #e0a43a; --stop: #ef6a5f;
+      --log-bg: #18181b; --chip: #2a2a2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px; display: grid;
+         grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; flex: 1; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .stack { display: grid; gap: 16px; align-content: start; }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+           margin: 0 0 10px; font-weight: 600; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px;
+          background: var(--chip); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.up { background: var(--go); } .dot.starting { background: var(--warn); } .dot.down { background: var(--stop); }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel);
+           color: var(--text); padding: 7px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  .games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .games { grid-template-columns: 1fr; } }
+  .game { text-align: left; padding: 12px; border-radius: 10px; }
+  .game strong { display: block; font-size: 15px; }
+  .game span { color: var(--muted); font-size: 12px; }
+  .game.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .status { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .status b { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  .hint { color: var(--muted); min-height: 21px; margin: 0 0 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+             font-weight: 600; padding: 10px 22px; min-width: 150px; }
+  .primary.handback { background: var(--go); border-color: var(--go); }
+  .danger { color: var(--stop); }
+  .keys { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  kbd { font: 12px ui-monospace, Menlo, monospace; background: var(--chip); border-radius: 4px; padding: 1px 5px; }
+  #log { background: var(--log-bg); border: 1px solid var(--line); border-radius: 8px; height: 340px;
+         overflow: auto; padding: 10px; margin: 0;
+         font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+  #log .panel, #log .wda { color: var(--muted); }
+  .phone { aspect-ratio: 1178 / 2556; width: 100%; border-radius: 22px; background: #000; overflow: hidden;
+           display: grid; place-items: center; color: #888; font-size: 13px; text-align: center; }
+  .phone img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .row .label { margin: 0; }
+  label.toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Triumph bots</h1>
+    <span class="pill"><span id="wdaDot" class="dot"></span><span id="wdaText">WebDriverAgent …</span></span>
+    <button id="wdaBtn">Start WebDriverAgent</button>
+  </header>
+
+  <div class="stack">
+    <section class="card">
+      <p class="label">Game</p>
+      <div class="games" id="games"></div>
+    </section>
+
+    <section class="card">
+      <div class="status"><b id="state">Idle</b><span id="sub" style="color:var(--muted)"></span></div>
+      <p class="hint" id="hint"></p>
+      <div class="actions">
+        <button class="primary" id="main">Start</button>
+        <button class="danger" id="stop">Stop</button>
+      </div>
+      <p class="keys">Press <kbd>T</kbd> to take over or hand back.</p>
+    </section>
+
+    <section class="card">
+      <p class="label">Log</p>
+      <pre id="log"></pre>
+    </section>
+  </div>
+
+  <aside class="card" style="align-self:start">
+    <div class="row">
+      <p class="label">Phone</p>
+      <label class="toggle"><input type="checkbox" id="show" checked> live view</label>
+    </div>
+    <div class="phone" id="phone">No stream</div>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let since = 0, game = null, st = null, games = {}, streamOn = false;
+try { game = localStorage.getItem("game"); } catch (e) {}
+
+const LABELS = {
+  idle: ["Idle", ""], starting: ["Starting…", ""], running: ["Bot playing", ""],
+  pausing: ["Pausing…", "finishing its current action"], paused: ["You're playing", "the bot is paused"],
+  stopping: ["Stopping…", ""], finished: ["Stopped", ""],
+};
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) addLog("panel", "! " + (j.error || r.statusText));
+}
+
+function addLog(src, text) {
+  const log = $("log");
+  const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  const div = document.createElement("div");
+  div.className = src;
+  div.textContent = text;
+  log.appendChild(div);
+  while (log.childNodes.length > 1500) log.removeChild(log.firstChild);
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+
+function active() { return st && ["starting", "running", "pausing", "paused", "stopping"].includes(st.state); }
+
+function renderGames() {
+  const box = $("games");
+  box.innerHTML = "";
+  for (const [key, g] of Object.entries(games)) {
+    const b = document.createElement("button");
+    b.className = "game" + (key === game ? " sel" : "");
+    b.disabled = active() || !g.built;
+    b.innerHTML = `<strong></strong><span></span>`;
+    b.querySelector("strong").textContent = g.name;
+    b.querySelector("span").textContent = g.built ? "" : "not built";
+    b.onclick = () => { game = key; try { localStorage.setItem("game", key); } catch (e) {} render(); };
+    box.appendChild(b);
+  }
+}
+
+function render() {
+  if (!st) return;
+  if (active() && st.game) game = st.game;
+  renderGames();
+
+  const [title, sub] = LABELS[st.state] || [st.state, ""];
+  $("state").textContent = title;
+  $("sub").textContent = st.state === "finished" && st.exit_code ? `exit code ${st.exit_code}` : sub;
+
+  const g = games[game];
+  let hint = "";
+  if (!game) hint = "Pick a game.";
+  else if (st.wda !== "up") hint = "WebDriverAgent isn't running yet.";
+  else if (st.state === "paused") hint = "Play as long as you like, then hand back. " + (g ? g.handback : "");
+  else if (!active()) hint = "Open the game on the phone. " + (g ? g.start : "");
+  $("hint").textContent = hint;
+
+  const m = $("main");
+  m.classList.remove("handback");
+  if (st.state === "paused") { m.textContent = "Hand back"; m.classList.add("handback"); m.disabled = false; }
+  else if (st.state === "running") { m.textContent = "Take over"; m.disabled = false; }
+  else if (active()) { m.textContent = st.state === "pausing" ? "Pausing…" : "Take over"; m.disabled = true; }
+  else { m.textContent = "Start"; m.disabled = !game || st.wda !== "up"; }
+  $("stop").disabled = !active() || st.state === "stopping";
+
+  $("wdaDot").className = "dot " + st.wda;
+  $("wdaText").textContent = { up: "WebDriverAgent running", starting: "WebDriverAgent starting…",
+                               down: "WebDriverAgent not running" }[st.wda] || "WebDriverAgent …";
+  $("wdaBtn").textContent = st.wda === "down" ? "Start WebDriverAgent" : "Restart WebDriverAgent";
+  $("wdaBtn").disabled = st.wda === "starting" || active();
+
+  setStream($("show").checked && st.wda === "up");
+}
+
+function setStream(on) {
+  if (on === streamOn) return;
+  streamOn = on;
+  const ph = $("phone");
+  ph.innerHTML = "";
+  if (on) {
+    const img = document.createElement("img");
+    img.alt = "Live phone screen";
+    img.src = "http://localhost:9100/?t=" + Date.now();
+    img.onerror = () => { streamOn = false; ph.textContent = "Stream unavailable"; };
+    ph.appendChild(img);
+  } else {
+    ph.textContent = $("show").checked ? "No stream" : "Live view off";
+  }
+}
+
+function mainAction() {
+  if (!st) return;
+  if (st.state === "running") post("/api/takeover");
+  else if (st.state === "paused") post("/api/handback");
+  else if (!active() && game && st.wda === "up") post("/api/start", { game });
+}
+
+$("main").onclick = mainAction;
+$("stop").onclick = () => post("/api/stop");
+$("wdaBtn").onclick = () => post("/api/wda/start");
+$("show").onchange = () => render();
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey &&
+      st && (st.state === "running" || st.state === "paused")) { e.preventDefault(); mainAction(); }
+});
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state?since=" + since);
+    const s = await r.json();
+    games = s.games;
+    for (const l of s.log) { addLog(l.src, l.text); since = l.id + 1; }
+    st = s;
+    render();
+  } catch (e) {
+    $("state").textContent = "Panel server not running";
+  }
+  setTimeout(poll, 400);
+}
+poll();
+</script>
+</body>
+</html>
