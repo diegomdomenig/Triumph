@@ -4,6 +4,7 @@ Expects WDA running on the phone with ports 8100 (HTTP) and 9100 (MJPEG) forward
 (see phone/start.sh). Coordinates passed to tap/drag are screen pixels, the same space as the
 frames; they are converted to points (pixels / scale) before being sent.
 """
+import http.client
 import json
 import socket
 import threading
@@ -31,8 +32,14 @@ class Phone:
         data = json.dumps(body).encode() if body is not None else None
         r = urllib.request.Request(self.base + path, data=data, method=method,
                                    headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(r, timeout=30) as f:
-            return json.load(f)["value"]
+        for attempt in range(3):         # WDA occasionally drops a connection without answering
+            try:
+                with urllib.request.urlopen(r, timeout=30) as f:
+                    return json.load(f)["value"]
+            except (ConnectionError, http.client.RemoteDisconnected):
+                if attempt == 2:
+                    raise
+                time.sleep(0.3)
 
     def settings(self, **kw):
         return self._req("POST", f"/session/{self.sid}/appium/settings", {"settings": kw})
