@@ -20,6 +20,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "phone"))
 
+from control import Control  # noqa: E402
 from wda import Phone   # noqa: E402
 import vision as V      # noqa: E402
 
@@ -40,9 +41,14 @@ def rank_i(c):
     return RANKS.index(c["rank"])
 
 
+class TakenOver(Exception):
+    """The player took over from the control panel and has handed back."""
+
+
 class Bot:
-    def __init__(self, phone, time_ms=1000, probe=True):
+    def __init__(self, phone, time_ms=1000, probe=True, ctl=None):
         self.p, self.r = phone, V.Reader()
+        self.ctl = ctl or Control(enabled=False)
         self.time_ms, self.probe_on = time_ms, probe
         self.talon = []          # stock + waste in draw order: {rank, colour, suit, sure}
         self.ptr = 0             # cards of the talon drawn so far (the waste)
@@ -50,6 +56,11 @@ class Bot:
         self.s = None            # last screen read
         self.finished = False
         self.waited = False      # already gave the game a chance to finish by itself
+
+    def check(self):
+        """Between actions: pause here if the player wants to take over."""
+        if self.ctl.checkpoint():
+            raise TakenOver
 
     # ---- screen ----------------------------------------------------------------------------
 
@@ -83,6 +94,7 @@ class Bot:
         if s["waste"]:                  # part of the stock is drawn: go round to an empty waste
             print("turning the waste back over first")
             while self.look(still_s=0.25)["waste"]:
+                self.check()
                 self.p.tap(*STOCK_TAP)
                 time.sleep(0.2)
             s = self.look_ok()
@@ -90,6 +102,7 @@ class Bot:
         print(f"learning the stock ({n} cards)")
         while len(self.talon) < n:
             k = min(3, n - len(self.talon))
+            self.check()
             self.p.tap(*STOCK_TAP)
             for _ in range(5):
                 w = self.look(still_s=0.25)["waste"]
@@ -244,6 +257,7 @@ class Bot:
             mv = self.probe_move(i)
             if mv is None:
                 continue
+            self.check()                            # never between the move and its undo
             if mv[0] == "found":
                 self.p.tap(*self.card_point(i, 0))
             else:
@@ -304,6 +318,15 @@ class Bot:
         return ok
 
     def play(self):
+        while True:
+            try:
+                return self._play()
+            except TakenOver:
+                # The stock order, suit guesses and probed cards may all be stale now.
+                print("handed back: reading the game again and relearning the stock")
+                self.talon, self.ptr, self.probed, self.waited = [], 0, {}, False
+
+    def _play(self):
         self.learn_stock()
         t0 = time.time()
         while True:
@@ -328,6 +351,7 @@ class Bot:
                 print("done:", res["mode"], res.get("notes"))
                 return res["mode"]
             for a in res["line"]:
+                self.check()
                 print("  ", a["text"])
                 if not self.play_action(a) or self.finishing():
                     break
@@ -357,7 +381,7 @@ def main():
     ap.add_argument("--time-ms", type=int, default=1000, help="solver think time per call")
     ap.add_argument("--no-probe", action="store_true", help="don't probe face-down cards with move + undo")
     args = ap.parse_args()
-    Bot(Phone(), time_ms=args.time_ms, probe=not args.no_probe).play()
+    Bot(Phone(), time_ms=args.time_ms, probe=not args.no_probe, ctl=Control()).play()
 
 
 if __name__ == "__main__":

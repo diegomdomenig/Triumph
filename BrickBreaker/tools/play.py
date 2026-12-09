@@ -18,6 +18,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "phone"))
+from control import Control  # noqa: E402
 from wda import Phone  # noqa: E402
 
 import read_screen  # noqa: E402
@@ -88,12 +89,16 @@ def main():
     if args.log:
         os.makedirs(args.log, exist_ok=True)
 
-    phone = Phone()
-    for turn in range(1, args.turns + 1):
+    phone, ctl = Phone(), Control()
+    turn = 0
+    while turn < args.turns:
         img, pos = wait_aim(phone)
         if pos is None:
             print("no aim phase for 120 s; game over?")
             break
+        if ctl.checkpoint():
+            continue                 # the player took a turn or more: wait for the aim phase again
+        turn += 1
         t0 = time.time()
         sol = solve(pos, args.depth)
         angle = sol["angle_deg"]
