@@ -290,6 +290,38 @@ features use the weights as probabilities). Pieces can be up to 8x8. The fast fi
 handles up to 5 rows and 32 distinct row patterns, with an automatic fallback beyond
 that. Load a different file with `--pieces FILE`.
 
+## Playing on a connected iPhone
+
+`tools/play.py` plays Triumph's version of the game ("Block Party", 6-minute timer) through
+WebDriverAgent (see [../phone/](../phone/)). Start `../phone/start.sh`, open a practice game,
+then:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install opencv-python numpy
+cd tools && ../.venv/bin/python play.py            # --trays N, --log DIR, --careful, --probe
+```
+
+It reads the board and tray from the MJPEG stream, solves each tray once and drops the three
+pieces back to back, then waits only for the next tray. Measured on an iPhone 15 Pro:
+
+* **Dragging.** A picked-up piece grows to board size and is drawn above the finger, and moves
+  further than the finger does. Grabbed at its tray centre, its drawn centre is
+  `x = grab_x + 6.72 + 0.9665 d + 2.66e-4 d|d|` (with `d = finger_x - grab_x`) and
+  `y = -1145.35 + 1.93933 fy - 2.44e-4 fy²` (+26.9 for one-row pieces), within ~3 px.
+  It snaps to the nearest cells on release. Releasing at the tray does not cancel a drag
+  (the piece is still over the bottom rows); releasing near the bottom of the screen does.
+* **Reading.** After a combo a "STREAK" banner covers part of the board. Cells it covers are
+  treated as unreadable and the solver's predicted board is used until it is gone.
+* **Speed.** Solving takes ~1 ms. Each drag is one WebDriverAgent request: ~0.5 s, or ~1.1 s
+  while the game animates a line clear or the STREAK banner (XCTest waits for the busy app;
+  iOS Reduce Motion does not change this). Several drags in one W3C action sequence put the
+  pieces in the wrong place. A full practice game: 132 trays, 392 blocks, a 154-line streak,
+  score 210,503.
+* **Possible speed-up (not done).** When the order of a tray's placements does not matter
+  (no earlier piece relies on space freed by a clear), drop the line-clearing piece last, so
+  the clear animation plays after the final drag instead of slowing the next ones. That saves
+  up to ~1 s on such trays.
+
 ## `solve` input format and future screen-capture integration
 ```
 // comments start with // or ;

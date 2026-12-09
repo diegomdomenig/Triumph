@@ -35,6 +35,18 @@ Screenshot to position (Python env in `.venv`: `pip install opencv-python numpy`
 cd tools && ../.venv/Scripts/python read_screen.py shot.png ../pos.json && cd .. && $B solve pos.json
 ```
 
+Playing on a connected iPhone (WebDriverAgent, see [../phone/](../phone/)): start `../phone/start.sh`,
+open a game so it waits for the first shot, then
+
+```sh
+cd tools && ../.venv/bin/python play.py            # --turns N, --depth 2, --log DIR
+```
+
+Aiming: press on the launcher ball and pull back. The game takes the shot direction from the
+finger towards a fixed point (589, 1869.7), not from the ball, with vertical finger movement
+scaled by 0.848. Shots flatter than about 14.5° are refused (no aim line), so the default
+`min_angle_deg` is 15. Moving back onto the ball before releasing cancels the shot.
+
 ### Position format
 
 ```json
@@ -104,9 +116,6 @@ spawned (about 32k), so nothing can be compared. With spawned hp multiplied (str
 
 ## Open questions and next steps
 
-* **Minimum launch angle.** It is unknown. The recordings never go below 22° from horizontal,
-  and the default allows 8°. The solver likes shallow bank shots, so set the real limit with
-  `--geometry` (e.g. `{"min_angle_deg": 15}`) once it is known.
 * **Spawn hp after turn 21** is extrapolated, and the step from turn 17 to 18 was +3. A
   recording of a long game would settle the ramp, which decides how long survival is possible.
 * **Tuning.** Tune the weights by CMA-ES on stress-test self-play (as in BlockBlast). Then

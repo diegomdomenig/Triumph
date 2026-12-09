@@ -1,4 +1,4 @@
-use klondike_bot::bot::{Config, Mode, STACK, decide};
+use klondike_bot::bot::{Config, Mode, STACK, decide, stock_cost};
 use klondike_bot::card::UNKNOWN;
 use klondike_bot::position::{PositionJson, decision_json, parse_position, to_json};
 use klondike_bot::rng::Rng;
@@ -13,7 +13,7 @@ const USAGE: &str = "\
 Klondike draw-3 bot (maximises win probability)
 
 USAGE:
-  solitaire best-move <position.json | ->   [--time-ms N] [--threads N] [--candidates N]
+  solitaire best-move <position.json | ->   [--time-ms N] [--threads N] [--candidates N] [--any-stock]
   solitaire serve                           [--port 8080] [--time-ms N] [--threads N]
   solitaire deal                            [--seed N]
   solitaire selfplay                        [--games N] [--seed N] [--time-ms N] [--threads N] [--verbose]
@@ -83,6 +83,7 @@ fn config_from(flags: &HashMap<String, String>) -> Result<Config, String> {
     cfg.sample_node_limit = flag(flags, "sample-nodes", cfg.sample_node_limit)?;
     cfg.two_stage = flag(flags, "two-stage", cfg.two_stage)?;
     cfg.max_lines = flag(flags, "max-lines", cfg.max_lines)?;
+    cfg.cheap_stock = !flags.contains_key("any-stock");
     Ok(cfg)
 }
 
@@ -211,6 +212,7 @@ fn selfplay(flags: &HashMap<String, String>) -> Result<(), String> {
     let mut thoughtful_wins = 0;
     let mut thoughtful_known = 0;
     let mut modes: HashMap<&'static str, u64> = HashMap::new();
+    let (mut redeals, mut clicks) = (0u64, 0u64);
     let t0 = Instant::now();
     for g in 0..games {
         let seed = seed0 + g;
@@ -256,6 +258,9 @@ fn selfplay(flags: &HashMap<String, String>) -> Result<(), String> {
                 }
                 break;
             }
+            let (r, c) = stock_cost(&info, &d.line);
+            redeals += r as u64;
+            clicks += c as u64;
             for &m in &d.line {
                 real_s.apply(m);
                 if let Some(f) = info.apply(m) {
@@ -311,6 +316,8 @@ fn selfplay(flags: &HashMap<String, String>) -> Result<(), String> {
             "modes": modes,
             "avg_decision_ms": total_ms / decisions.max(1) as f64,
             "max_decision_ms": max_ms,
+            "redeals_per_game": redeals as f64 / games as f64,
+            "clicks_per_game": clicks as f64 / games as f64,
             "total_s": t0.elapsed().as_secs_f64(),
         })
     );
