@@ -49,6 +49,7 @@ class Bot:
         self.probed = {}         # column -> (face-down count when probed, top face-down card)
         self.s = None            # last screen read
         self.finished = False
+        self.waited = False      # already gave the game a chance to finish by itself
 
     # ---- screen ----------------------------------------------------------------------------
 
@@ -85,7 +86,7 @@ class Bot:
                 self.p.tap(*STOCK_TAP)
                 time.sleep(0.2)
             s = self.look_ok()
-        n = 52 - sum(c[0] + len(c[1]) for c in s["columns"])
+        n = 52 - sum(c[0] + len(c[1]) for c in s["columns"]) - sum(rank_i(c) + 1 for c in s["foundations"] if c)
         print(f"learning the stock ({n} cards)")
         while len(self.talon) < n:
             k = min(3, n - len(self.talon))
@@ -334,18 +335,21 @@ class Bot:
                 return "won"
 
     def finishing(self, wait_s=3.0):
-        """The game plays the rest by itself once no face-down card is left. True if it did."""
-        if self.finished or any(c[0] for c in self.s["columns"]):
+        """The game plays the rest by itself once every card is face up in the tableau or on the
+        foundations (none in the stock or waste). Give it `wait_s` to do so; True if it did."""
+        if self.finished or self.talon or any(c[0] for c in self.s["columns"]):
             return self.finished
-        t_end = time.time() + wait_s
-        while time.time() < t_end:
+        t_end = time.time() + (0 if self.waited else wait_s)   # wait once, then only look
+        self.waited = True
+        while True:
             s = self.r.read(self.p.frame()[0])
             if all(c in ((0, []), None) for c in s["columns"]):     # empty table or score screen
-                print("done: every card was face up and the game finished itself")
+                print("done: the game played the remaining cards itself")
                 self.finished = True
                 return True
+            if time.time() >= t_end:
+                return False
             time.sleep(0.2)
-        return False
 
 
 def main():

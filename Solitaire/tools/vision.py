@@ -149,7 +149,7 @@ class Reader:
         """Rank marks of the waste fan, bottom to top (the top card's suit glyph dropped)."""
         marks = []
         for m in _rank_marks(img, WASTE_X[0], WASTE_X[1], TOP_Y0, TOP_Y1, across=True):
-            if marks and abs(m[0] - marks[-1][0] - SUIT_DX) < 12:
+            if marks and abs(m[0] - marks[-1][0] - SUIT_DX - (13 if marks[-1][2] > 50 else 0)) < 12:
                 continue
             marks.append(m)
         return marks
