@@ -271,6 +271,8 @@ class Bot:
 
         src, dst = a["from"], a["to"]
         if src == "waste":
+            if not self.check_waste_top():          # its suit shows now; was the guess right?
+                return False
             pt = self.waste_point()
             if dst == "foundation":
                 self.p.tap(*pt)

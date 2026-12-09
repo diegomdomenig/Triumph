@@ -161,7 +161,8 @@ Start a practice game, then run it from this folder: `python tools/play.py`.
 * **Learning the stock**: the bot clicks through the stock once. Only the top card of each draw
   shows its suit; the two under it show rank and colour. Their suit is deduced when the other suit
   of that rank and colour has been seen, and guessed otherwise. A wrong guess is corrected when the
-  card reaches the top of the waste, and the bot asks the solver again.
+  card reaches the top of the waste (after a draw, or when the card above it is played), and the
+  bot asks the solver again.
 * **Probing**: the game lets you undo your last action. When a column's face-up cards can legally
   move, the bot moves them, reads the card that turns over and undoes, so the solver gets that
   face-down card as known.
@@ -169,7 +170,8 @@ Start a practice game, then run it from this folder: `python tools/play.py`.
   the bot reads the screen again and asks the solver again if anything differs from the plan.
 * Once no face-down card is left the game plays the rest by itself, so the bot stops there.
 
-First full run: won with 4,717 points (137 s of time bonus), about 2 minutes of play. Open issue:
+First two full runs: won with 4,717 points (137 s time bonus) and, with the stock tie-break below,
+5,013 points (163 s time bonus), each in about 2 minutes of play. Open issue:
 a drag started while a card is still turning over is occasionally taken as a tap, which lets the
 game pick the target column.
 
