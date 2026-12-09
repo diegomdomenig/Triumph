@@ -17,7 +17,7 @@ target/release/solitaire bench-solve --games 200    # full-knowledge solver benc
 
 Options: `--time-ms` (default 1000), `--threads` (default: all cores), `--exact-max` (largest number
 of unknown cards that gets the exact search, default 6), `--max-lines` (lines compared in sampled
-mode, default 40). `selfplay` also takes `--verbose` and `--no-reference` (skips the
+mode, default 40), `--any-stock` (see "Cycling the stock less"). `selfplay` also takes `--verbose` and `--no-reference` (skips the
 full-knowledge solve of each deal used for comparison).
 
 ### HTTP
@@ -169,7 +169,23 @@ Start a practice game, then run it from this folder: `python tools/play.py`.
   the bot reads the screen again and asks the solver again if anything differs from the plan.
 * Once no face-down card is left the game plays the rest by itself, so the bot stops there.
 
-First full run: won with 4,717 points (137 s of time bonus), about 2 minutes of play. Open issues:
-the solver doesn't know that a stock click costs time on the phone (about 0.4 s each), so lines
-with ten or more clicks are common; and a drag started while a card is still turning over is
-occasionally taken as a tap, which lets the game pick the target column.
+First full run: won with 4,717 points (137 s of time bonus), about 2 minutes of play. Open issue:
+a drag started while a card is still turning over is occasionally taken as a tap, which lets the
+game pick the target column.
+
+### Cycling the stock less
+
+The rules engine treats every stock card you can reach by clicking as playable, so a line that
+goes round the whole stock scores the same as one that doesn't. On the phone each click takes
+about 0.4 s, and after 4 free passes each redeal costs 30 points. So among candidate lines within
+one standard error of the best (at least 0.5%; exactly equal in exact mode), the bot picks the
+one with the fewest redeals, then the fewest clicks (`stock_cost` in `bot.rs`). `--any-stock`
+turns this off. Self-play, 40 deals at 300 ms per decision:
+
+| | redeals per game | clicks per game | wins |
+|---|---|---|---|
+| default | 5.8 | 43 | 21 |
+| `--any-stock` | 8.3 | 61 | 19 |
+
+Once every card is known (`solved`), the line is still the first win the search finds, not the
+one with the fewest redeals.

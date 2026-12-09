@@ -52,6 +52,9 @@ pub struct Config {
     pub max_lines: usize,
     /// Choose the first move first, then the line (true), or compare lines directly (false).
     pub two_stage: bool,
+    /// Among lines about as good as the best, prefer the one with the fewest redeals and stock
+    /// clicks (see `stock_cost`).
+    pub cheap_stock: bool,
 }
 
 impl Default for Config {
@@ -70,6 +73,7 @@ impl Default for Config {
             estimate_forced: true,
             max_lines: 40,
             two_stage: false,
+            cheap_stock: true,
         }
     }
 }
@@ -239,7 +243,7 @@ fn decide_inner(root: &State, cfg: &Config, start: Instant) -> Decision {
     if unk.len() <= cfg.exact_max_unknown && !cl.truncated && !single_line && exact_fits {
         let exact_deadline = start + budget.mul_f64(cfg.exact_time_fraction);
         if let Some(res) = exact::solve_root(&root, &unk, &cl.macros, cfg, exact_deadline) {
-            return exact_decision(&cl.macros, res, unk.len(), cl.explored, notes);
+            return exact_decision(&root, cfg.cheap_stock, &cl.macros, res, unk.len(), cl.explored, notes);
         }
         notes.push(format!(
             "exact search did not finish within its time share ({:.0} ms); used sampling instead",
@@ -368,6 +372,8 @@ fn perfect_info(root: &State, deadline: Instant) -> Decision {
 }
 
 fn exact_decision(
+    root: &State,
+    cheap_stock: bool,
     macros: &[Macro],
     res: exact::ExactResult,
     unknown: usize,
@@ -395,6 +401,12 @@ fn exact_decision(
     let best_c = cands[best].clone();
     cands.remove(best);
     cands.sort_by(|a, b| b.value.partial_cmp(&a.value).unwrap().then(a.path.len().cmp(&b.path.len())));
+    cands.insert(0, best_c);
+    // Lines proven exactly as good as the best (pruned ones are only known to be no better).
+    let exact_cands: Vec<Candidate> = cands.iter().filter(|c| c.exact || c.value >= res.value).cloned().collect();
+    let pick = if cheap_stock { cheapest_near_best(root, &exact_cands, 1e-9) } else { 0 };
+    let pick = cands.iter().position(|c| c.path == exact_cands[pick].path).unwrap_or(0);
+    let best_c = cands.remove(pick);
     cands.insert(0, best_c.clone());
     let mut d = Decision::simple(Mode::Exact, res.value, unknown);
     d.line = best_c.path.clone();
@@ -405,6 +417,40 @@ fn exact_decision(
     d.notes = notes;
     d.notes.push(format!("exact search visited {} information states", res.info_nodes));
     d
+}
+
+/// Stock cost of a line: (redeals, stock clicks). The engine treats any reachable stock card as
+/// playable, so lines that cycle the whole stock score the same as lines that don't. On a real
+/// table every click takes time and a redeal can cost points, so equally good lines are ranked
+/// by this.
+pub fn stock_cost(root: &State, path: &[Move]) -> (u32, u32) {
+    let mut s = root.clone();
+    let (mut redeals, mut clicks) = (0, 0);
+    for &m in path {
+        if let Move::DeckToFound { idx } | Move::DeckToPile { idx, .. } = m {
+            let mut q = s.ptr;
+            for _ in 0..s.clicks_to(idx).unwrap_or(0) {
+                if q == s.dlen {
+                    redeals += 1;
+                    q = 0;
+                } else {
+                    q = (q + crate::state::DRAW).min(s.dlen);
+                }
+                clicks += 1;
+            }
+        }
+        s.apply(m);
+    }
+    (redeals, clicks)
+}
+
+/// Index of the cheapest candidate (by `stock_cost`) among those within `margin` of the best.
+fn cheapest_near_best(root: &State, cands: &[Candidate], margin: f64) -> usize {
+    let top = cands[0].value;
+    (0..cands.len())
+        .filter(|&i| cands[i].value >= top - margin)
+        .min_by_key(|&i| (stock_cost(root, &cands[i].path), i))
+        .unwrap_or(0)
 }
 
 #[derive(Clone, Default)]
@@ -506,6 +552,16 @@ fn hop(root: &State, unk: &[Card], macros: &[Cand], cfg: &Config, deadline: Inst
             }
         })
         .collect();
+    let mut cands = cands;
+    // Among candidates within a standard error of the best (and sampled about as often),
+    // prefer the one that cycles the stock least.
+    let se = (cands[0].value * (1.0 - cands[0].value) / cands[0].samples.max(1) as f64).sqrt();
+    let full: Vec<Candidate> = cands.iter().take_while(|c| c.samples * 2 >= max_n).cloned().collect();
+    if cfg.cheap_stock && !full.is_empty() {
+        let pick = cheapest_near_best(root, &full, se.max(0.005));
+        let c = cands.remove(pick);
+        cands.insert(0, c);
+    }
     let best = cands[0].clone();
     let mut d = Decision::simple(Mode::Sampled, best.value, unk.len());
     d.line = best.path.clone();
