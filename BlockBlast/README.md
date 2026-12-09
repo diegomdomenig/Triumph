@@ -313,8 +313,14 @@ pieces back to back, then waits only for the next tray. Measured on an iPhone 15
 * **Reading.** After a combo a "STREAK" banner covers part of the board. Cells it covers are
   treated as unreadable and the solver's predicted board is used until it is gone.
 * **Speed.** Solving takes ~1 ms. Each drag is one WebDriverAgent request: ~0.5 s, or ~1.1 s
-  while the game animates a line clear. Several drags in one W3C action sequence put the pieces
-  in the wrong place. One practice game: 87 trays, 279 blocks, score 32,238.
+  while the game animates a line clear or the STREAK banner (XCTest waits for the busy app;
+  iOS Reduce Motion does not change this). Several drags in one W3C action sequence put the
+  pieces in the wrong place. A full practice game: 132 trays, 392 blocks, a 154-line streak,
+  score 210,503.
+* **Possible speed-up (not done).** When the order of a tray's placements does not matter
+  (no earlier piece relies on space freed by a clear), drop the line-clearing piece last, so
+  the clear animation plays after the final drag instead of slowing the next ones. That saves
+  up to ~1 s on such trays.
 
 ## `solve` input format and future screen-capture integration
 ```
