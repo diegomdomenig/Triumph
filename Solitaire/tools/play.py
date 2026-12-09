@@ -85,7 +85,7 @@ class Bot:
                 self.p.tap(*STOCK_TAP)
                 time.sleep(0.2)
             s = self.look_ok()
-        n = 52 - sum(c[0] + len(c[1]) for c in s["columns"])
+        n = 52 - sum(c[0] + len(c[1]) for c in s["columns"]) - sum(rank_i(c) + 1 for c in s["foundations"] if c)
         print(f"learning the stock ({n} cards)")
         while len(self.talon) < n:
             k = min(3, n - len(self.talon))
