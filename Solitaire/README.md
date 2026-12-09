@@ -167,7 +167,7 @@ Start a practice game, then run it from this folder: `python tools/play.py`.
   face-down card as known.
 * **Moves**: drags, except moves to the foundation, which are a tap on the card. After every action
   the bot reads the screen again and asks the solver again if anything differs from the plan.
-* Once every card is face up the game finishes by itself.
+* Once no face-down card is left the game plays the rest by itself, so the bot stops there.
 
 First full run: won with 4,717 points (137 s of time bonus), about 2 minutes of play. Open issues:
 the solver doesn't know that a stock click costs time on the phone (about 0.4 s each), so lines

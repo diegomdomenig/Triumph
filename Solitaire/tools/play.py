@@ -48,6 +48,7 @@ class Bot:
         self.ptr = 0             # cards of the talon drawn so far (the waste)
         self.probed = {}         # column -> (face-down count when probed, top face-down card)
         self.s = None            # last screen read
+        self.finished = False
 
     # ---- screen ----------------------------------------------------------------------------
 
@@ -303,10 +304,9 @@ class Bot:
         self.learn_stock()
         t0 = time.time()
         while True:
-            s = self.look_ok()
+            self.look_ok()
             self.show()
-            if not any(c[1] for c in s["columns"]) and not any(s["foundations"]):
-                print("done: the game finished itself (all cards were face up)")
+            if self.finishing():
                 return "won"
             if self.probe_on:
                 self.probe()
@@ -326,8 +326,24 @@ class Bot:
                 return res["mode"]
             for a in res["line"]:
                 print("  ", a["text"])
-                if not self.play_action(a):
+                if not self.play_action(a) or self.finishing():
                     break
+            if self.finished:
+                return "won"
+
+    def finishing(self, wait_s=3.0):
+        """The game plays the rest by itself once no face-down card is left. True if it did."""
+        if self.finished or any(c[0] for c in self.s["columns"]):
+            return self.finished
+        t_end = time.time() + wait_s
+        while time.time() < t_end:
+            s = self.r.read(self.p.frame()[0])
+            if all(c in ((0, []), None) for c in s["columns"]):     # empty table or score screen
+                print("done: every card was face up and the game finished itself")
+                self.finished = True
+                return True
+            time.sleep(0.2)
+        return False
 
 
 def main():
